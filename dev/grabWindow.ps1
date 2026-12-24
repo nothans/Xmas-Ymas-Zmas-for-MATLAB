@@ -52,16 +52,22 @@ function Find-AppWindow {
     return [IntPtr]::Zero
 }
 
-$deadline = (Get-Date).AddSeconds($TimeoutSeconds)
+$started = Get-Date
+$deadline = $started.AddSeconds($TimeoutSeconds)
 $h = [IntPtr]::Zero
 for ($i = 1; $i -le $Count; $i++) {
+    # Only a ready file written after this script started counts; one left
+    # from an earlier run must not trigger a capture.
     $ready = Join-Path $Folder "ready-$i.txt"
-    while (-not (Test-Path $ready)) {
+    while (-not ((Test-Path $ready) -and (Get-Item $ready).LastWriteTime -ge $started)) {
         if ((Get-Date) -gt $deadline) { throw "timed out waiting for $ready" }
         Start-Sleep -Milliseconds 20
     }
     if ($h -eq [IntPtr]::Zero) {
-        $h = Find-AppWindow
+        $look = (Get-Date).AddSeconds(15)
+        while (($h = Find-AppWindow) -eq [IntPtr]::Zero -and (Get-Date) -lt $look) {
+            Start-Sleep -Milliseconds 200
+        }
         if ($h -eq [IntPtr]::Zero) { throw "no MATLAB window titled '$Title'" }
     }
     $outer = New-Object Win+RECT

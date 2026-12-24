@@ -79,6 +79,21 @@ for k = keys
     check(norm(T.Matrix(1:3, 1:3)'*T.Matrix(1:3, 1:3) - eye(3)) < 1e-9, "rotation stays orthonormal");
 end
 check(string(app.state().name) == minus + "Ymas Tree", "name after -y");
+% Shortest turns x to y to z to x would leave the tree rolled 90 degrees
+% about its trunk; named axes have fixed poses, so the loop closes.
+app.dispatch("SnapAxis", "+x");
+settle(app);
+M0 = T.Matrix;
+for k = ["+y" "+z" "+x"]
+    app.dispatch("SnapAxis", k);
+    settle(app);
+end
+check(isequal(T.Matrix, M0), "x, y, z, x returns to the same pose");
+app.dispatch("SetDirection", struct("az", 45, "el", 30));
+settle(app);
+app.dispatch("SnapAxis", "+x");
+settle(app);
+check(isequal(T.Matrix, M0), "a named axis gives the same pose after free steering");
 
 cases = {0, 0, [1 0 0]; 90, 0, [0 0 1]; 180, 0, [-1 0 0]; 37, 90, [0 1 0]; -90, -90, [0 -1 0]};
 for i = 1:size(cases, 1)

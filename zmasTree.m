@@ -151,12 +151,9 @@ app = struct("Figure", fig, "HTML", html, "Axes", ax, "CodeArea", codeArea, "Cod
                     if ~isscalar(key) || ~any(key == keys)
                         error("zmas:badAxis", "Unknown axis.");
                     end
-                    e = zeros(1, 3);
-                    e('xyz' == char(extractAfter(key, 1))) = 1;
-                    if startsWith(key, "-")
-                        e = -e;
-                    end
-                    setTarget(e, 0.9);
+                    % Each named axis has one pose, so the Xmas Tree always
+                    % looks the same however the tree got there.
+                    setPose(axisPose(key), 0.9);
                     pushState(true);
 
                 case "SetDirection"
@@ -352,34 +349,39 @@ app = struct("Figure", fig, "HTML", html, "Axes", ax, "CodeArea", codeArea, "Cod
         if ~all(isfinite(d)) || norm(d) < 1e-9
             error("zmas:badDirection", "Direction must be a finite, nonzero vector.");
         end
+        % Free steering: the shortest turn that points the trunk along d.
         d = d/norm(d);
-        target = d;
-        el = asind(max(-1, min(1, d(2))));
-        if abs(d(2)) < 1 - 5e-5
-            az = atan2d(d(3), d(1));
-        end
         d0 = (R*[0; 1; 0])';
         k = cross(d0, d);
         s = norm(k);
         angle = atan2(s, dot(d0, d));
-        if angle < 1e-6
-            tween = [];
-            return
-        end
         if s < 1e-9                          % pointing the opposite way: tip over sideways
             k = cross(d0, [0 0 1]);
             if norm(k) < 1e-6
                 k = cross(d0, [1 0 0]);
             end
         end
-        k = k/norm(k);
-        if reducedMotion || duration == 0
-            R = orthonormal(axisAngle(k, angle)*R);
+        setPose(orthonormal(axisAngle(k/norm(k), angle)*R), duration);
+    end
+
+    function setPose(goal, duration)
+        % Turn the tree to the orientation goal along the single rotation
+        % that takes the current orientation there.
+        d = goal(:, 2)';
+        target = d;
+        el = asind(max(-1, min(1, d(2))));
+        if abs(d(2)) < 1 - 5e-5
+            az = atan2d(d(3), d(1));
+        end
+        [k, angle] = rotationOf(goal*R');
+        if angle < 1e-9 || reducedMotion || duration == 0
+            R = goal;
             tween = [];
             applyTransform();
             return
         end
-        tween = struct("R0", R, "axis", k, "angle", angle, "t0", clockNow(), "duration", duration);
+        tween = struct("R0", R, "axis", k, "angle", angle, "goal", goal, ...
+            "t0", clockNow(), "duration", duration);
         ensureTimer();
     end
 
@@ -435,7 +437,7 @@ app = struct("Figure", fig, "HTML", html, "Axes", ax, "CodeArea", codeArea, "Cod
                 eased = 1 - (1 - u)^4;
                 R = axisAngle(tween.axis, eased*tween.angle)*tween.R0;
                 if u >= 1
-                    R = orthonormal(R);
+                    R = tween.goal;                  % land exactly, no drift
                     tween = [];
                 end
             end
@@ -661,7 +663,7 @@ app = struct("Figure", fig, "HTML", html, "Axes", ax, "CodeArea", codeArea, "Cod
 
     function exportMeme(file)
         rows = struct("name", {"Xmas Tree", "Ymas Tree", "Zmas Tree"}, ...
-            "R", {axisAngle([0 0 1], -pi/2), eye(3), axisAngle([1 0 0], pi/2)}, ...
+            "R", {axisPose("+x"), axisPose("+y"), axisPose("+z")}, ...
             "mode", {"paper", "paper", "3d"}, "spin", 0);   % star face-on, as in the meme
         writeCard(file, rows);
     end
@@ -728,7 +730,9 @@ app = struct("Figure", fig, "HTML", html, "Axes", ax, "CodeArea", codeArea, "Cod
         if mode == "paper"
             cam = struct("pos", [0 0 80], "tgt", [0 0 0], "va", 2*atand((L + 1.8)/80));
         else
-            tgt = [0.05*L -0.12*L 0.15*L];
+            % Centered on the cube, the axes and the tree in all six axis
+            % orientations (worked out from their projected extents).
+            tgt = [0.18*L 0.14*L -0.25*L];
             dirv = [0.9 0.62 1];
             cam = struct("pos", tgt + 80*dirv/norm(dirv), "tgt", tgt, "va", 2*atand(1.2*L/80));
         end
@@ -951,6 +955,35 @@ function R = axisAngle(k, a)
 % Rotation by angle a (radians) about the unit vector k (Rodrigues).
 K = [0 -k(3) k(2); k(3) 0 -k(1); -k(2) k(1) 0];
 R = eye(3) + sin(a)*K + (1 - cos(a))*(K*K);
+end
+
+function R = axisPose(key)
+% The fixed pose for a named axis: the trunk (local +y) along that axis, the
+% star facing the graph-paper camera wherever it can.
+switch key
+    case "+y", R = eye(3);
+    case "-y", R = axisAngle([0 0 1], pi);
+    case "+x", R = axisAngle([0 0 1], -pi/2);
+    case "-x", R = axisAngle([0 0 1], pi/2);
+    case "+z", R = axisAngle([1 0 0], pi/2);
+    case "-z", R = axisAngle([1 0 0], -pi/2);
+end
+R = round(R);                                % exact zeros and ones
+end
+
+function [k, a] = rotationOf(M)
+% Axis k (unit row vector) and angle a in [0, pi] of the rotation matrix M.
+a = acos(max(-1, min(1, (trace(M) - 1)/2)));
+if a < 1e-9
+    k = [0 1 0];
+elseif pi - a < 1e-6
+    B = (M + eye(3))/2;                      % k*k' for a half turn
+    [~, i] = max(diag(B));
+    k = (B(:, i)/sqrt(B(i, i)))';
+else
+    k = [M(3, 2) - M(2, 3), M(1, 3) - M(3, 1), M(2, 1) - M(1, 2)]/(2*sin(a));
+end
+k = k/norm(k);
 end
 
 function R = rotY(a)
