@@ -69,11 +69,12 @@ When the code has an error, the code pane names the line in `myTree.m`, and the 
 | `zmasTree.html` | The control panel, loaded in a `uihtml` component. |
 | `defaultTree.m` | The original tree function. |
 | `directionName.m` | Names a direction, for example "Xmas Tree" or "(0.33x − 0.67y + 0.67z)mas Tree". |
-| `dev/verify.m` | 80 headless checks: names, the tree math, axis snaps, bad input, code pane errors, file watch, camera glide, timers, and exports. |
+| `dev/verify.m` | 82 headless checks: names, the tree math, axis snaps and poses, bad input, code pane errors, file watch, camera glide, timers, and exports. |
 | `dev/capture.m` | Headless renders of each orientation and both exports. |
 | `dev/memeScreens.m`, `dev/composeMeme.m` | The triptych image above, from window captures of the running app. |
-| `dev/demoGif.m` | The looping GIF, stepped frame by frame on the app's own animation clock. |
-| `dev/grabWindow.ps1` | Captures the app window with the Windows `PrintWindow` API for the two scripts above. |
+| `dev/demoGif.m` | The looping GIF and the video frames, stepped frame by frame on the app's own animation clock. |
+| `dev/linkedinVideo.ps1` | The 1920x1080 video for social posts: caption column, app, and the cycle repeated three times. |
+| `dev/grabWindow.ps1` | Captures the app window with the Windows `PrintWindow` API for the scripts above. |
 
 ## Verify
 
@@ -83,11 +84,11 @@ verify
 ```
 
 `verify` backs up `myTree.m` and restores it at the end.
-It passes 80 of 80 checks on R2026b and R2025b.
+It passes 82 of 82 checks on R2026b and R2025b.
 
-## Make the triptych and the GIF
+## Make the triptych, the GIF, and the video
 
-Both scripts open the app window and capture it, so they need a desktop session on Windows.
+These scripts open the app window and capture it, so they need a desktop session on Windows.
 Start the window grabber first, then the MATLAB script:
 
 ```powershell
@@ -100,7 +101,28 @@ memeScreens("xmas-ymas-zmas.png", "<shots>")
 demoGif("zmas-tree.gif", "<shots>")
 ```
 
+The 1920x1080 video, [media/zmas-tree-social.mp4](media/zmas-tree-social.mp4), holds each pose for 2.2 s at 30 fps and repeats the cycle three times, so it loops in players that do not loop:
+
+```powershell
+pwsh dev/grabWindow.ps1 -Folder <frames> -Count 288 -TimeoutSeconds 900
+```
+
+```matlab
+demoGif("", "<frames>", FPS=30, Hold=2.2, FigureSize=[1296 1000], CodePane=false, Gif=false)
+```
+
+```powershell
+pwsh dev/linkedinVideo.ps1 -Frames <frames> -Out zmas-tree-social.mp4
+```
+
 The scripts do not use `exportapp`, which redraws the HTML panel from its markup and loses the slider and pressed-button styles.
+
+## Fixed poses for the named axes
+
+Free steering turns the tree the shortest way to the new direction.
+The named axes do not: three shortest turns, x to y to z and back to x, leave the tree rolled 90 degrees about its own trunk, because the three turns do not compose to the identity.
+So each named axis has one fixed pose, and the Xmas Tree looks the same however the tree got there.
+That is also what lets the GIF and the video loop without a jump.
 
 ## Notes for uihtml apps
 

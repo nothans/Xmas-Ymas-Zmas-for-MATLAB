@@ -7,12 +7,30 @@ function demoGif(outFile, shotDir, options)
 %   be started first with -Count equal to the frame count this prints:
 %       pwsh dev/grabWindow.ps1 -Folder <shotDir> -Count <n>
 %   The last segment returns to Xmas, so the loop has no jump.
+%
+%   Options:
+%     FPS         frames per second (15)
+%     Width       GIF width in pixels (960)
+%     Hold        seconds on each pose; [] keeps the GIF's timeline ([])
+%     Move        seconds per move between poses, used with Hold (1)
+%     FigureSize  app window size in pixels ([1600 820])
+%     CodePane    show the code pane (true)
+%     Gif         write the GIF; false keeps only the frames in shotDir (true)
+%
+%   For the LinkedIn video (dev/linkedinVideo.ps1):
+%       demoGif("", shotDir, FPS=30, Hold=2.2, FigureSize=[1296 1000], ...
+%           CodePane=false, Gif=false)
 
 arguments
     outFile (1,1) string = fullfile(tempdir, "zmas-tree.gif")
     shotDir (1,1) string = fullfile(tempdir, "zmas-gif-shots")
     options.FPS (1,1) double {mustBePositive} = 15
     options.Width (1,1) double {mustBePositive} = 960
+    options.Hold double {mustBeScalarOrEmpty, mustBePositive} = []
+    options.Move (1,1) double {mustBeGreaterThanOrEqual(options.Move, 0.9)} = 1
+    options.FigureSize (1,2) double {mustBePositive} = [1600 820]
+    options.CodePane (1,1) logical = true
+    options.Gif (1,1) logical = true
 end
 here = fileparts(mfilename("fullpath"));
 addpath(fileparts(here));
@@ -23,19 +41,33 @@ delete(fullfile(shotDir, "*.png"));
 delete(fullfile(shotDir, "ready-*.txt"));
 
 % Timeline in seconds: when each panel event fires, and the total length.
-events = {1.2, "SnapAxis", "+y"; ...
-          3.3, "SetView", "3d"; 3.3, "SnapAxis", "+z"; ...
-          5.7, "SetView", "paper"; 5.7, "SnapAxis", "+x"};
-total = 7.6;
+if isempty(options.Hold)
+    events = {1.2, "SnapAxis", "+y"; ...
+              3.3, "SetView", "3d"; 3.3, "SnapAxis", "+z"; ...
+              5.7, "SetView", "paper"; 5.7, "SnapAxis", "+x"};
+    total = 7.6;
+else
+    % Hold on Xmas, move, hold on Ymas, move, hold on Zmas, move back.
+    H = options.Hold;
+    M = options.Move;
+    events = {H, "SnapAxis", "+y"; ...
+              2*H + M, "SetView", "3d"; 2*H + M, "SnapAxis", "+z"; ...
+              3*H + 2*M, "SetView", "paper"; 3*H + 2*M, "SnapAxis", "+x"};
+    total = 3*(H + M);
+end
 dt = 1/options.FPS;
-times = 0:dt:total - dt;
+times = (0:round(total*options.FPS) - 1)*dt;
 fprintf("frames: %d\n", numel(times));
 
 app = zmasTree();
 fig = app.Figure;
 cleanup = onCleanup(@() delete(fig));
-fig.Position = [40 40 1600 820];
-pause(6);                                  % let the panel load and answer
+fig.Position = [40 48 options.FigureSize];
+if ~options.CodePane
+    layout = findobj(fig, "Type", "uigridlayout", "-depth", 1);
+    layout.ColumnWidth{3} = 0;
+end
+pause(6);                                 % let the panel load and answer
 app.dispatch("SetMotion", struct("twinkle", true, "spin", false));
 
 % Start settled on Xmas, then run the timeline on the app's frozen clock.
@@ -67,9 +99,16 @@ for k = 1:numel(times)
         pause(0.02);
     end
     pause(0.05);
-    frames{k} = imread(file);
+    if options.Gif
+        frames{k} = imread(file);
+    end
 end
 delete(cleanup);
+
+if ~options.Gif
+    fprintf("wrote %d frames to %s\n", numel(times), shotDir);
+    return
+end
 
 % Write the GIF: one shared palette keeps colors steady from frame to frame.
 first = shrink(frames{1}, options.Width);
