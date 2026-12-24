@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Xmas, Ymas, Zmas</title>
+<style>
+    :root {
+        --ink: #111111;
+        --text-2: #4a4a4a;          /* 8.9:1 on white */
+        --hairline: #dcdcdc;        /* dividers only */
+        --control: #858585;         /* control borders, 3.7:1 on white */
+        --track: #8f8f8f;           /* slider track, 3.3:1 on white */
+        --hover: #f1f1f1;
+        --accent: #b0151f;          /* ornament red, 6.6:1 on white */
+        --accent-hover: #8e0f18;
+        --green: #1d6a3a;           /* switch on, 6.5:1 on white */
+        --radius: 6px;
+        --font: "Segoe UI", -apple-system, "Helvetica Neue", system-ui, sans-serif;
+        --ease-out: cubic-bezier(0.25, 1, 0.5, 1);
+        --t-fast: 120ms;
+    }
+
+    html, body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        background: #ffffff;
+        color: var(--ink);
+        font-family: var(--font);
+        font-size: 13px;
+        line-height: 1.4;
+    }
+
+    .app {
+        box-sizing: border-box;
+        height: 100%;
+        overflow-y: auto;
+        overflow-x: hidden;
+        padding: 20px 22px 12px;
+        border-right: 1px solid var(--hairline);
+        display: flex;
+        flex-direction: column;
+        scrollbar-width: thin;
+        scrollbar-color: rgba(0, 0, 0, 0.14) transparent;
+    }
+    .app::-webkit-scrollbar { width: 6px; }
+    .app::-webkit-scrollbar-track { background: transparent; }
+    .app::-webkit-scrollbar-thumb { background: rgba(0, 0, 0, 0.14); border-radius: 3px; }
+    .app::-webkit-scrollbar-thumb:hover { background: rgba(0, 0, 0, 0.24); }
+
+    header { padding-bottom: 12px; }
+
+    h1 {
+        margin: 0;
+        font-size: 34px;
+        font-weight: 800;
+        letter-spacing: -0.01em;
+        line-height: 1.15;
+        white-space: nowrap;
+        overflow: hidden;
+    }
+
+    .vector {
+        margin: 6px 0 0;
+        color: var(--text-2);
+        font-variant-numeric: tabular-nums;
+    }
+
+    section {
+        padding: 11px 0 12px;
+        border-top: 1px solid var(--hairline);
+    }
+
+    h2 {
+        margin: 0 0 8px;
+        font-size: 13px;
+        font-weight: 600;
+    }
+
+    .grid3 {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 6px;
+    }
+
+    .grid2 {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 6px;
+    }
+
+    button {
+        font: inherit;
+        color: inherit;
+    }
+
+    .btn {
+        height: 30px;
+        padding: 0 10px;
+        border: 1px solid var(--control);
+        border-radius: var(--radius);
+        background: #ffffff;
+        cursor: pointer;
+        white-space: nowrap;
+        transition: background-color var(--t-fast) var(--ease-out),
+                    border-color var(--t-fast) var(--ease-out),
+                    color var(--t-fast) var(--ease-out),
+                    transform 100ms var(--ease-out);
+    }
+    .btn:hover { background: var(--hover); }
+    .btn:active { transform: scale(0.97); }
+    .btn[aria-pressed="true"] {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: #ffffff;
+        font-weight: 600;
+    }
+    .btn[aria-pressed="true"]:hover { background: var(--accent-hover); }
+    .btn.primary {
+        background: var(--ink);
+        border-color: var(--ink);
+        color: #ffffff;
+    }
+    .btn.primary:hover { background: #333333; }
+    .btn:disabled,
+    .btn:disabled:hover {
+        opacity: 0.45;
+        cursor: not-allowed;
+        transform: none;
+    }
+    .btn.busy { cursor: progress; }
+
+    :focus-visible {
+        outline: 2px solid var(--ink);
+        outline-offset: 2px;
+    }
+
+    .row {
+        display: grid;
+        grid-template-columns: 74px 1fr 46px;
+        align-items: center;
+        gap: 10px;
+        min-height: 28px;
+    }
+    .row label { cursor: default; }
+    .val {
+        text-align: right;
+        color: var(--text-2);
+        font-variant-numeric: tabular-nums;
+    }
+
+    input[type="range"] {
+        -webkit-appearance: none;
+        appearance: none;
+        width: 100%;
+        height: 24px;
+        margin: 0;
+        background: transparent;
+        cursor: pointer;
+        --p: 50%;
+    }
+    input[type="range"]::-webkit-slider-runnable-track {
+        height: 4px;
+        border-radius: 2px;
+        background: linear-gradient(to right, var(--accent) var(--p), var(--track) var(--p));
+    }
+    input[type="range"]::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        width: 16px;
+        height: 16px;
+        margin-top: -6px;
+        border-radius: 50%;
+        background: #ffffff;
+        border: 2px solid var(--ink);
+        transition: transform var(--t-fast) var(--ease-out);
+    }
+    input[type="range"]:hover::-webkit-slider-thumb { transform: scale(1.12); }
+    input[type="range"]:focus-visible { outline-offset: 0; }
+
+    .switches {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px 22px;
+        align-items: center;
+    }
+    .switch {
+        display: inline-flex;
+        align-items: center;
+        gap: 9px;
+        height: 30px;
+        padding: 0;
+        border: 0;
+        background: none;
+        cursor: pointer;
+    }
+    .switch .track {
+        position: relative;
+        width: 34px;
+        height: 20px;
+        border-radius: 10px;
+        background: var(--track);
+        transition: background-color var(--t-fast) var(--ease-out);
+    }
+    .switch .knob {
+        position: absolute;
+        top: 3px;
+        left: 3px;
+        width: 14px;
+        height: 14px;
+        border-radius: 50%;
+        background: #ffffff;
+        transition: transform 150ms var(--ease-out);
+    }
+    .switch[aria-checked="true"] .track { background: var(--green); }
+    .switch[aria-checked="true"] .knob { transform: translateX(14px); }
+
+    code {
+        font-family: Consolas, "Cascadia Mono", monospace;
+        font-size: 12px;
+        color: var(--ink);
+    }
+
+    .note {
+        margin: 8px 0 0;
+        color: var(--text-2);
+    }
+
+    .status {
+        margin-top: auto;
+        padding-top: 12px;
+        min-height: 18px;
+        color: var(--text-2);
+        font-variant-numeric: tabular-nums;
+    }
+    .status.ok::before { content: "\2713  "; color: var(--green); font-weight: 700; }
+    .status.error { color: var(--accent); }
+    .status.error::before { content: "!  "; font-weight: 700; }
+
+    @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after {
+            animation-duration: 0.01ms !important;
+            animation-iteration-count: 1 !important;
+            transition-duration: 0.01ms !important;
+        }
+    }
+</style>
+
+<script type="text/javascript">
+    let hc = null;
+    const $ = (id) => document.getElementById(id);
+
+    function setup(htmlComponent) {
+        hc = htmlComponent;
+        window.htmlComponent = htmlComponent;
+        htmlComponent.addEventListener("State", (e) => applyState(e.Data));
+        htmlComponent.addEventListener("Status", (e) => setStatus(str(e.Data.text), str(e.Data.kind)));
+        htmlComponent.addEventListener("ExportDone", (e) => {
+            setExporting(false);
+            if (e.Data.cancelled) {
+                setStatus("", "info");
+            }
+        });
+        wire();
+        const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        send("Ready", { reducedMotion: reduced });
+    }
+
+    function send(name, data) {
+        if (hc) {
+            hc.sendEventToMATLAB(name, data);
+        }
+    }
+
+    // Send at most once per `ms`, always delivering the last value.
+    function throttled(fn, ms) {
+        let timer = null;
+        let pending = null;
+        const flush = () => {
+            if (pending !== null) {
+                fn(pending);
+                pending = null;
+                timer = setTimeout(flush, ms);
+            } else {
+                timer = null;
+            }
+        };
+        return (value) => {
+            pending = value;
+            if (!timer) {
+                flush();
+            }
+        };
+    }
+
+    function paintRange(input) {
+        const min = Number(input.min), max = Number(input.max);
+        const p = (100 * (Number(input.value) - min)) / (max - min);
+        input.style.setProperty("--p", p + "%");
+    }
+
+    function showValue(input) {
+        const out = $(input.id + "Val");
+        const v = Number(input.value);
+        const unit = input.dataset.unit || "";
+        const text = input.step && Number(input.step) < 1 ? v.toFixed(1) : String(Math.round(v));
+        out.textContent = text.replace("-", "\u2212") + unit;
+        paintRange(input);
+    }
+
+    function wire() {
+        const sendDirection = throttled((d) => send("SetDirection", d), 70);
+        ["az", "el"].forEach((id) => {
+            $(id).addEventListener("input", () => {
+                showValue($(id));
+                sendDirection({ az: Number($("az").value), el: Number($("el").value) });
+            });
+        });
+
+        const sendShape = throttled((s) => send("SetShape", s), 140);
+        const shapeIds = ["Height", "Tiers", "Ornaments", "Lights"];
+        shapeIds.forEach((id) => {
+            $(id).addEventListener("input", () => {
+                showValue($(id));
+                const s = {};
+                shapeIds.forEach((k) => { s[k] = Number($(k).value); });
+                sendShape(s);
+            });
+        });
+
+        document.querySelectorAll("[data-axis]").forEach((b) => {
+            b.addEventListener("click", () => send("SnapAxis", b.dataset.axis));
+        });
+
+        document.querySelectorAll("[data-view]").forEach((b) => {
+            b.addEventListener("click", () => {
+                setPressed("[data-view]", b);
+                send("SetView", b.dataset.view);
+            });
+        });
+
+
+        $("tinsel").addEventListener("click", () => {
+            toggle($("tinsel"));
+            send("SetTinsel", isOn($("tinsel")));
+        });
+        ["twinkle", "spin"].forEach((id) => {
+            $(id).addEventListener("click", () => {
+                toggle($(id));
+                send("SetMotion", { twinkle: isOn($("twinkle")), spin: isOn($("spin")) });
+            });
+        });
+
+        document.querySelectorAll("[data-export]").forEach((b) => {
+            b.addEventListener("click", () => {
+                setExporting(true, b);
+                setStatus("Choose a file name in the dialog", "info");
+                send("ExportImage", b.dataset.export);
+            });
+        });
+    }
+
+    function isOn(el) { return el.getAttribute("aria-checked") === "true"; }
+    function toggle(el) { el.setAttribute("aria-checked", String(!isOn(el))); }
+    function setSwitch(el, on) { el.setAttribute("aria-checked", String(Boolean(on))); }
+
+    function setPressed(selector, active) {
+        document.querySelectorAll(selector).forEach((b) => {
+            b.setAttribute("aria-pressed", String(b === active));
+        });
+    }
+
+    function setExporting(on, origin) {
+        document.querySelectorAll("[data-export]").forEach((b) => {
+            b.disabled = on;
+            b.classList.toggle("busy", on && b === origin);
+        });
+    }
+
+    function fitHeading() {
+        const h = $("name");
+        let size = 34;
+        h.style.fontSize = size + "px";
+        while (h.scrollWidth > h.clientWidth && size > 15) {
+            size -= 1;
+            h.style.fontSize = size + "px";
+        }
+    }
+
+    function fmt(v) {
+        return (v < 0 ? "\u2212" : "") + Math.abs(v).toFixed(2);
+    }
+
+    // MATLAB sends char as a string, but a string scalar inside a struct
+    // arrives as a one-element array; accept both.
+    function str(v) {
+        if (Array.isArray(v)) {
+            return v.length ? String(v[0]) : "";
+        }
+        return v === undefined || v === null ? "" : String(v);
+    }
+
+    function applyState(s) {
+        $("name").textContent = str(s.name);
+        fitHeading();
+        const d = Array.isArray(s.d) ? s.d : [0, 1, 0];
+        $("vector").textContent = "d = (" + d.map(fmt).join(", ") + ")";
+
+        document.querySelectorAll("[data-axis]").forEach((b) => {
+            b.setAttribute("aria-pressed", String(b.dataset.axis === str(s.axisKey)));
+        });
+
+        if (s.syncSliders) {
+            $("az").value = s.az;
+            $("el").value = s.el;
+            ["Height", "Tiers", "Ornaments", "Lights"].forEach((k) => { $(k).value = s.shape[k]; });
+            document.querySelectorAll("input[type=range]").forEach(showValue);
+        }
+
+        setSwitch($("tinsel"), s.tinsel);
+        setSwitch($("twinkle"), s.motion.twinkle);
+        setSwitch($("spin"), s.motion.spin);
+        document.querySelectorAll("[data-view]").forEach((b) => {
+            b.setAttribute("aria-pressed", String(b.dataset.view === str(s.view)));
+        });
+    }
+
+    function setStatus(text, kind) {
+        const el = $("status");
+        el.textContent = text;
+        el.className = "status " + (kind || "info");
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+        document.querySelectorAll("input[type=range]").forEach(showValue);
+    });
+</script>
+</head>
+<body>
+<main class="app">
+    <header>
+        <h1 id="name">Ymas Tree</h1>
+        <p class="vector" id="vector">d = (0.00, 1.00, 0.00)</p>
+    </header>
+
+    <section aria-labelledby="hAxis">
+        <h2 id="hAxis">Axis</h2>
+        <div class="grid3">
+            <button class="btn" data-axis="+x" aria-pressed="false">Xmas</button>
+            <button class="btn" data-axis="+y" aria-pressed="true">Ymas</button>
+            <button class="btn" data-axis="+z" aria-pressed="false">Zmas</button>
+            <button class="btn" data-axis="-x" aria-pressed="false">&minus;Xmas</button>
+            <button class="btn" data-axis="-y" aria-pressed="false">&minus;Ymas</button>
+            <button class="btn" data-axis="-z" aria-pressed="false">&minus;Zmas</button>
+        </div>
+    </section>
+
+    <section aria-labelledby="hDir">
+        <h2 id="hDir">Direction</h2>
+        <div class="row">
+            <label for="az">Azimuth</label>
+            <input type="range" id="az" min="-180" max="180" step="1" value="0" data-unit="&deg;">
+            <span class="val" id="azVal">0&deg;</span>
+        </div>
+        <div class="row">
+            <label for="el">Elevation</label>
+            <input type="range" id="el" min="-90" max="90" step="1" value="90" data-unit="&deg;">
+            <span class="val" id="elVal">90&deg;</span>
+        </div>
+    </section>
+
+    <section aria-labelledby="hTree">
+        <h2 id="hTree">Tree</h2>
+        <div class="row">
+            <label for="Height">Height</label>
+            <input type="range" id="Height" min="3" max="8" step="0.5" value="6.5">
+            <span class="val" id="HeightVal">6.5</span>
+        </div>
+        <div class="row">
+            <label for="Tiers">Tiers</label>
+            <input type="range" id="Tiers" min="2" max="8" step="1" value="5">
+            <span class="val" id="TiersVal">5</span>
+        </div>
+        <div class="row">
+            <label for="Ornaments">Ornaments</label>
+            <input type="range" id="Ornaments" min="0" max="120" step="1" value="36">
+            <span class="val" id="OrnamentsVal">36</span>
+        </div>
+        <div class="row">
+            <label for="Lights">Lights</label>
+            <input type="range" id="Lights" min="0" max="200" step="1" value="60">
+            <span class="val" id="LightsVal">60</span>
+        </div>
+        <p class="note">These set <code>p.Height</code>, <code>p.Tiers</code>, <code>p.Ornaments</code>, and <code>p.Lights</code> in myTree.m.</p>
+    </section>
+
+    <section aria-labelledby="hEffects">
+        <h2 id="hEffects">Effects</h2>
+        <div class="switches">
+            <button class="switch" id="tinsel" role="switch" aria-checked="true">
+                <span class="track"><span class="knob"></span></span>Tinsel
+            </button>
+            <button class="switch" id="twinkle" role="switch" aria-checked="true">
+                <span class="track"><span class="knob"></span></span>Twinkle
+            </button>
+            <button class="switch" id="spin" role="switch" aria-checked="false">
+                <span class="track"><span class="knob"></span></span>Spin
+            </button>
+        </div>
+    </section>
+
+    <section aria-labelledby="hView">
+        <h2 id="hView">View</h2>
+        <div class="grid2">
+            <button class="btn" data-view="paper" aria-pressed="true">Graph paper</button>
+            <button class="btn" data-view="3d" aria-pressed="false">3-D</button>
+            <button class="btn primary" data-export="view">Export PNG</button>
+            <button class="btn primary" data-export="meme">Export meme</button>
+        </div>
+        <p class="note">Drag the plot to orbit the camera. A view button resets it.</p>
+    </section>
+
+    <p class="status" id="status" role="status" aria-live="polite"></p>
+</main>
+</body>
+</html>
