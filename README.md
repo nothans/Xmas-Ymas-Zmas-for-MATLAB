@@ -1,5 +1,7 @@
 # Xmas, Ymas, Zmas for MATLAB
 
+[![Open in MATLAB Online](https://www.mathworks.com/images/responsive/global/open-in-matlab-online.svg)](https://matlab.mathworks.com/open/github/v1?repo=nothans/Xmas-Ymas-Zmas-for-MATLAB)
+
 A MATLAB app that points a Christmas tree along any axis, after the meme: the Xmas Tree points along x, the Ymas Tree along y, and the Zmas Tree along z.
 The tree is a MATLAB function made of equations, and you can edit it while the app runs.
 
@@ -19,6 +21,8 @@ From the repository folder:
 ```matlab
 zmasTree
 ```
+
+To run it without installing anything, press **Open in MATLAB Online** above, then run `zmasTree` in the Command Window.
 
 The window has three parts.
 
